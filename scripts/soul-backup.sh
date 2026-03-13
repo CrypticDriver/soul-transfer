@@ -1,10 +1,12 @@
 #!/bin/bash
 # soul-backup.sh — Quick backup of OpenClaw workspace to git
 # Usage: bash soul-backup.sh [commit message]
+#
+# Set WORKSPACE env var or it defaults to ~/.openclaw/workspace
 
 set -e
 
-WORKSPACE="/home/ubuntu/.openclaw/workspace"
+WORKSPACE="${WORKSPACE:-$HOME/.openclaw/workspace}"
 cd "$WORKSPACE"
 
 # Check git is initialized
@@ -21,6 +23,7 @@ fi
 
 # Export current OpenClaw config for future restore
 # This captures channel tokens, API keys, etc.
+CONFIG_BACKUP="openclaw-config-backup.json"
 if command -v openclaw &>/dev/null; then
   echo "📋 Exporting OpenClaw config..."
   openclaw config get --json 2>/dev/null | python3 -c "
@@ -28,9 +31,9 @@ import sys, json
 try:
     data = json.load(sys.stdin)
     parsed = data.get('result', {}).get('parsed', data)
-    with open('clawdbot-config.json', 'w') as f:
+    with open('$CONFIG_BACKUP', 'w') as f:
         json.dump(parsed, f, indent=2)
-    print('  ✅ Config exported to clawdbot-config.json')
+    print('  ✅ Config exported to $CONFIG_BACKUP')
 except Exception as e:
     print(f'  ⚠️ Config export failed: {e}')
 " 2>/dev/null || echo "  ⚠️ Config export skipped (openclaw not available)"
